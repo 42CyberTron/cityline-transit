@@ -53,17 +53,19 @@ function simulateTransit(ctx){
     return null;
   }
   const peak=minutes>=480&&minutes<600?1.25:minutes>=1020&&minutes<1200?1.15:.8;
-  let total=0,served=0,weighted=0;
+  let total=0,served=0,weighted=0,fareSuppressed=0;
   const trips=od.map(([a,b,v])=>{
     const base=Math.round(v*peak*demandMultiplier),first=path(a,b,false);
-    if(!first){total+=base;return {a,b,left:base,requested:base,connected:false}}
+    if(!first){total+=base;return {a,b,left:base,requested:base,suppressed:0,connected:false}}
     let previous=0,price=0,reference=0;
     for(const e of first.edges)if(e.line!==previous){
       price+=e.fare;reference+=baseFares[lineById.get(e.line).mode];previous=e.line;
     }
-    const demand=Math.round(base*Math.max(.35,Math.min(1.35,Math.pow(reference/Math.max(.001,price),.65))));
+    // Potential trips are independent of fares. Discouraged riders remain in the coverage denominator.
+    const demand=Math.min(base,Math.round(base*Math.max(.15,Math.pow(reference/Math.max(.001,price),1.05))));
+    const suppressed=base-demand;fareSuppressed+=suppressed;
     for(const id of new Set(first.edges.map(e=>e.line)))byId.get(id).potential+=demand;
-    total+=demand;return {a,b,left:demand,requested:demand,connected:true};
+    total+=base;return {a,b,left:demand,requested:base,suppressed,connected:true};
   });
   // Round-robin batches prevent early OD pairs from monopolising shared links.
   const rounds=6,n=trips.length,offset=n?Math.floor(minutes/5)%n:0;
@@ -92,12 +94,13 @@ function simulateTransit(ctx){
       }
     }
   }
-  const gaps=trips.filter(t=>t.left>0).map(t=>({a:t.a,b:t.b,count:t.left,reason:t.connected?'Capacity':'No connection'})).sort((a,b)=>b.count-a.count);
+  const gaps=trips.filter(t=>t.left>0||t.suppressed>0).map(t=>({a:t.a,b:t.b,count:t.left+t.suppressed,
+    reason:t.left>0?(t.connected?'Capacity':'No connection'):'Fare'})).sort((a,b)=>b.count-a.count);
   for(const r of rows){
     r.stories=[...storyCounts.get(r.id)].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([pair,count])=>{
       const [from,to]=pair.split(':').map(Number);return {from,to,count};
     });
   }
-  const pairs=trips.map(t=>({from:t.a,to:t.b,total:t.requested,served:t.requested-t.left}));
-  return {rows,total,served,weighted,used,flows,gaps,pairs};
+  const pairs=trips.map(t=>({from:t.a,to:t.b,total:t.requested,served:t.requested-t.suppressed-t.left}));
+  return {rows,total,served,weighted,used,flows,gaps,pairs,fareSuppressed};
 }

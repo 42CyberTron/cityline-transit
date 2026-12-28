@@ -3,7 +3,7 @@ let missionStage=0,previewTimer=null,previewKey='',previewOutput=null;
 let missionChoices=null,missionChoiceId=null,missionResultId=null,celebrationTimer=null;
 function compareCityPlans(){
   const box=$('planOptions'),options=[];
-  const gap=demandGaps.find(g=>g.count>0&&!lines.some(l=>l.stops.includes(g.a)&&l.stops.includes(g.b)));
+  const gap=demandGaps.find(g=>g.count>0&&g.reason!=='Fare'&&!lines.some(l=>l.stops.includes(g.a)&&l.stops.includes(g.b)));
   if(gap){
     const estimate=estimateRoute([gap.a,gap.b],'bus');
     if(canAfford(estimate.construction)&&estimate.row.boardings>0)options.push({title:'Expand · '+places[gap.a].name+' → '+places[gap.b].name,
@@ -50,6 +50,7 @@ function estimateRoute(stops,kind){
 function prepareMissionChoices(){
   const seen=new Set(),options=[];
   for(const gap of demandGaps){
+    if(gap.reason==='Fare')continue;
     const key=[gap.a,gap.b].sort((a,b)=>a-b).join(':');
     if(seen.has(key))continue;seen.add(key);
     const estimate=estimateRoute([gap.a,gap.b],'bus');
@@ -89,9 +90,9 @@ function renderMission(){
   document.body.classList.toggle('focusedPlay',cityState.mode==='career'&&cityState.day===1&&missionStage<4);
   if(cityState.mode!=='career'||cityState.day!==1||missionStage>=4){card.hidden=true;return}
   const link=missionLink(),row=link&&opsRows.find(r=>r.id===link.id);
-  if(missionStage===0&&row&&row.boardings>0&&row.revenue-row.operating-row.maintenance>=0)missionStage=1;
+  if(missionStage===0&&row)missionStage=1;
   const second=opsRows.find(r=>r.id===missionChoiceId);
-  if(missionStage===2&&second&&second.boardings>0){missionStage=3;missionResultId=second.id}
+  if(missionStage===2&&second){missionStage=3;missionResultId=second.id}
   $('briefEyebrow').textContent=missionStage<2?'Planning brief · 01':missionStage===2?'Planning brief · 02':'Brief complete';
   card.hidden=false;choices.hidden=true;$('missionAction').hidden=false;
   $('missionSkip').textContent='Dismiss';
@@ -99,10 +100,11 @@ function renderMission(){
     const ready=draft.length===2&&draft[0]===20&&draft[1]===14&&tool==='bus';
     $('missionTitle').textContent=ready?'Review your first link':'Connect Silk Board to Koramangala';
     $('missionText').textContent=ready?'Check the estimated riders and operating net before building.':'A short bus link can serve an unmet trip.';
-    $('missionAction').textContent=ready?'Show draft preview':'Plan this link';
+    $('missionAction').textContent=ready?'Build this link · '+cost().toFixed(1)+' cr':'Plan this link';
   }else if(missionStage===1){
     $('missionTitle').textContent='Connection established';
-    $('missionText').textContent=passengerStoryText(row)+' Your link earns +'+(row.revenue-row.operating-row.maintenance).toFixed(2)+' cr per 5m.';
+    const net=row.revenue-row.operating-row.maintenance;
+    $('missionText').textContent=passengerStoryText(row)+' Route net '+(net>=0?'+':'')+net.toFixed(2)+' cr per 5m.';
     $('missionAction').textContent='Compare next links';
   }else if(missionStage===2){
     $('missionTitle').textContent='Choose your next link';
@@ -125,7 +127,7 @@ function passengerStoryText(row){
 }
 function missionAction(){
   if(missionStage===0){
-    if(draft.length===2&&draft[0]===20&&draft[1]===14&&tool==='bus'){showConsolePanel('buildPanel');return}
+    if(draft.length===2&&draft[0]===20&&draft[1]===14&&tool==='bus'){$('build').click();return}
     planMissionStops([20,14]);
   }else if(missionStage===1){
     missionStage=2;missionChoices=null;$('missionChoices').dataset.ready='';renderMission();

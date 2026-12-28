@@ -41,10 +41,17 @@ function previewUpgrade(){
   const result=simulateTransit({lines:lines.map(l=>l.id===line.id?candidate:l),places,od:cityDemand(),mode,routeKm,roadDelay,fareOf,baseFares,minutes,demandMultiplier:difficulties[difficulty].demand});
   const projected=result.rows.find(r=>r.id===line.id),expense=routeExpenses(candidate);
   const net=projected.revenue-expense.operating-expense.maintenance;
+  const before=opsRows.reduce((sum,r)=>sum+r.revenue-r.operating-r.maintenance,0);
+  const after=result.rows.reduce((sum,r)=>{
+    const e=routeExpenses(r.id===line.id?candidate:lines.find(l=>l.id===r.id));
+    return sum+r.revenue-e.operating-e.maintenance;
+  },0);
+  const netChange=after-before,payback=netChange>0?'Estimated payback '+Math.ceil(status.cost/netChange*5)+' simulated min.':'No operating payback at current demand.';
   const delta=(result.total?100*result.served/result.total:0)-(lastResult?.total?100*lastResult.served/lastResult.total:0);
   const body='Cost '+status.cost.toFixed(1)+' cr. Estimated '+projected.boardings+' boardings and '+
     (net>=0?'+':'')+net.toFixed(2)+' cr / 5m on this route. Network coverage '+(delta>=0?'+':'')+delta.toFixed(1)+
-    ' percentage points. Stops and fare are retained. Alignment and operating costs may change.';
+    ' percentage points. Network net '+(netChange>=0?'+':'')+netChange.toFixed(2)+' cr / 5m. '+payback+
+    ' Stops and fare are retained. Alignment and operating costs may change.';
   confirmDialog(status.target.label+'?',body,()=>{
     const current=lines.find(l=>l.id===line.id),currentRow=opsRows.find(r=>r.id===line.id);
     if(!current)return;

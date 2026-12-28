@@ -33,7 +33,7 @@
     
     <button class="btn primary" data-panel-toggle="buildPanel">＋ Build</button>
 
-    <div class="simGroup"><button class="btn" id="play">▶ Play</button><button class="btn" id="step" title="Advance five minutes">+5m</button><button class="btn" id="speed" title="Cycle simulation speed">1×</button></div>
+    <div class="simGroup"><button class="btn" id="play">▶ Play</button><button class="btn" id="step" title="Advance five minutes">+5m</button><button class="btn" id="speed" title="Cycle speed from 1× to 16×. Quiet periods advance faster.">1×</button></div>
     <details class="toolsMenu" id="toolsMenu"><summary>Network tools</summary><div class="toolsMenuBody">
       <button class="btn" data-panel-toggle="routePanel">Routes</button>
       <button class="btn" data-panel-toggle="financePanel">Finance</button>
@@ -75,7 +75,7 @@
     <div><span class="tiny">Operating net</span><b id="financeNet">—</b></div>
     <div><span class="tiny">Shift net</span><b id="shiftNet">—</b></div>
     <div><span class="tiny">Capital spent</span><b id="capitalSpent">—</b></div>
-  </div><div class="trendBox"><div class="eyebrow">Operating net · this shift</div><svg viewBox="0 0 360 72" aria-label="Operating net trend"><path id="financeTrend" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    </div><p id="fareImpact" class="hint"></p><div class="trendBox"><div class="eyebrow">Operating net · this shift</div><svg viewBox="0 0 360 72" aria-label="Operating net trend"><path id="financeTrend" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
   <div class="financeTable"><table><thead><tr><th>Service</th><th>Boardings</th><th>Revenue</th><th>Operating</th><th>Upkeep</th><th>Net</th></tr></thead><tbody id="financeRows"></tbody></table></div>
   <p>Playing or stepping posts revenue and costs to funds. Select a service to adjust fares and frequency.</p></div>
 </aside>
@@ -106,6 +106,7 @@
     <div class="section"><h3>Today's demand schedule</h3><div id="pulseSchedule"></div></div>
     <div class="section"><h3>Planning desk</h3><p class="hint">Compare expansion, capacity and efficiency opportunities.</p><button class="btn full" id="comparePlans">Compare opportunities</button><div id="planOptions"></div></div>
     <div class="section"><h3>District growth</h3><div id="districtGrowth"></div></div>
+    <div class="section"><h3>Live development forecast</h3><div id="districtProgress"></div></div>
     <div class="section"><h3>Neighbourhood stories</h3><div id="developmentStories"></div></div>
     <div class="section"><h3>Milestone rewards</h3><div id="cityMilestones"></div></div>
   <div class="section"><h3>Recent days</h3><p id="cityHistory"></p></div>
@@ -274,27 +275,35 @@ if(advance){
   else if(minutes>=1320){running=false;stopTimer();recordCityDay();say('Service day complete.');showConsolePanel('briefPanel')}
 
 }
-lastResult={served,total,avg:served?weighted/served:0};
+  lastResult={served,total,fareSuppressed:sim.fareSuppressed,avg:served?weighted/served:0};
 $('served').innerHTML=(total?Math.round(served/total*100):0)+'<small>%</small>';
+  $('served').title=served.toLocaleString()+' of '+total.toLocaleString()+' potential trips served. Fare-discouraged trips remain in the denominator.';
+  $('fareImpact').textContent=sim.fareSuppressed.toLocaleString()+' of '+total.toLocaleString()+' potential trips are discouraged by fares this interval. Coverage includes these trips.';
 $('journey').innerHTML=served?Math.round(weighted/served)+' <small>min</small>':'—';
 clock();updatePlayback();drawTraffic();renderFinance(rows);renderOps(rows);renderShiftReport();renderCity();renderMission();if(draft.length>=2)queueRoutePreview();
 }
 function updatePlayback(){document.body.classList.toggle('sim-paused',!running);$('runState').textContent='/ '+(running?'Running':'Paused');$('brandState').textContent='Bengaluru · '+(running?'Running':'Planning');$('play').textContent=running?'Ⅱ Pause':'▶ Play';$('play').classList.toggle('active',running);
 if(typeof svgMap!=='undefined'){if(running)svgMap.unpauseAnimations?.();else svgMap.pauseAnimations?.()}}
-function stopTimer(){if(timer)clearInterval(timer);timer=null}
+function stopTimer(){if(timer)clearTimeout(timer);timer=null}
+function playbackDelay(){
+  const quiet=minutes>=600&&minutes<735||minutes>=910&&minutes<1035||minutes>=1205;
+  return (guidedPace?4000:2000)/speed*(quiet?.35:1);
+}
 function startTimer(){
-  stopTimer();timer=setInterval(()=>{
+  stopTimer();timer=setTimeout(()=>{
+    if(!running)return;
     measure(true);
     const event=cityIncident(),key=cityState.day+'|'+(event?.name||'');
     if(running&&guidedPace&&event?.active&&lastPausedIncident!==key){
       lastPausedIncident=key;running=false;stopTimer();updatePlayback();
       say('Paused for incident: '+event.name+'. Review Status or resume.');
     }
-  },(guidedPace?4000:2000)/speed);
+    if(running)startTimer();
+  },playbackDelay());
 }
 $('play').onclick=()=>{if(!running&&(minutes>=1320||cityFundsExhausted())){showConsolePanel('cityPanel');return}running=!running;if(running)startTimer();else stopTimer();updatePlayback()};
 $('step').onclick=()=>{if(minutes>=1320||cityFundsExhausted()){showConsolePanel('cityPanel');return}running=false;stopTimer();measure(true)};
-$('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('speed').textContent=speed+'×';if(running)startTimer();renderVehicles()};
+  $('speed').onclick=()=>{speed=speed<16?speed*2:1;$('speed').textContent=speed+'×';if(running)startTimer();renderVehicles()};
 $('demand').onchange=renderHeat;$('traffic').onchange=drawTraffic;
   $('developmentToggle').onchange=renderDevelopmentMap;
 $('back').onclick=()=>{draft.pop();renderMap();renderDraft()};$('clear').onclick=()=>{draft=[];renderMap();renderDraft()};

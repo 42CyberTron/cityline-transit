@@ -172,7 +172,7 @@ function renderCity(){
   for(const id of ['emergencyFunds','reportGrant'])$(id).hidden=!cityFundsExhausted()||cityState.grantUsed;
   $('cityFunding').textContent=cityState.unlimited?'Unlimited construction and operating funds. Tracked balance: '+credits(budget):'Emergency grants received: '+credits(cityState.grantsTotal);
   $('cityStatus').textContent=minutes>=1320?'Day complete. Review results, then continue.':cityFundsExhausted()?'Funds exhausted. Adjust services or reset the career.':'Current day · '+m.n+' intervals recorded';
-  renderPulseSchedule();renderDistrictGrowth();renderMilestones();renderDevelopmentStories();
+  renderPulseSchedule();renderDistrictGrowth();renderMilestones();renderDevelopmentStories();renderDevelopmentProgress();
 }
 function recordCityActivity(flows){
   for(let i=0;i<flows.length;i++)cityState.activity[i]=(cityState.activity[i]||0)+flows[i];
@@ -182,10 +182,7 @@ function nextCityDay(){
   recordCityDay();
   // Well-used connections attract new residents and trips in their catchments.
   if(cityState.growth){
-    const performance=reportMetrics().served,peak=Math.max(1,...Object.values(cityState.activity));
-    const next={};
-    for(const p of places)next[p.id]=Math.min(.35,(cityState.attraction[p.id]||0)*.92+performance*.025*Math.pow((cityState.activity[p.id]||0)/peak,.7));
-    cityState.attraction=next;
+    cityState.attraction=projectDistrictAttraction();
     advanceDistrictDevelopment();
   }
   cityState.day++;cityState.grantUsed=false;cityState.activity={};minutes=480;resetShiftStats();history=[];draft=[];running=false;stopTimer();

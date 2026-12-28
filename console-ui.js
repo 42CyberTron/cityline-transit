@@ -87,6 +87,7 @@ function fitStops(stops){
 }
 function suggestLink(index){
   const gap=demandGaps[index];if(!gap)return;
+  if(gap.reason==='Fare'){showConsolePanel('financePanel');say('These trips are discouraged by fares. Review service fares in Finance.');return}
   const apply=()=>{draft=[gap.a,gap.b];fitStops(draft);showConsolePanel('buildPanel');renderMap();renderDraft();say('Suggested link added to the draft.')};
   if(draft.length)confirmDialog('Replace draft?','Replace the current route draft with this trip pair?',apply);
   else apply();

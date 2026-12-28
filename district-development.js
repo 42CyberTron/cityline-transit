@@ -1,5 +1,29 @@
 // Fictional development overlay. Buildings represent simulation stages, not surveyed structures.
 const developmentThresholds=[0,.01,.035,.075];
+function projectDistrictAttraction(){
+  const performance=reportMetrics().served,peak=Math.max(1,...Object.values(cityState.activity)),next={};
+  for(const p of places)next[p.id]=Math.min(.35,(cityState.attraction[p.id]||0)*.92+performance*.025*Math.pow((cityState.activity[p.id]||0)/peak,.7));
+  return next;
+}
+function renderDevelopmentProgress(){
+  const box=$('districtProgress');if(!box)return;
+  if(!cityState.growth){box.textContent='District growth is off.';box.dataset.key='off';return}
+  const projected=projectDistrictAttraction();
+  const districts=places.filter(p=>cityState.activity[p.id]>0).sort((a,b)=>projected[b.id]-projected[a.id]).slice(0,4).map(p=>{
+    const stage=cityState.development[p.id]||0,target=developmentThresholds[Math.min(3,stage+1)];
+    const route=lines.filter(l=>l.stops.includes(p.id)).sort((a,b)=>(opsRows.find(r=>r.id===b.id)?.boardings||0)-(opsRows.find(r=>r.id===a.id)?.boardings||0))[0];
+    return {id:p.id,stage,target,projected:Math.round(projected[p.id]*1000)/10,route:route?.id,name:route?.name};
+  });
+  const key=JSON.stringify(districts);if(box.dataset.key===key)return;box.dataset.key=key;
+  box.innerHTML=districts.length?districts.map(d=>{
+    const target=d.target*100,progress=target?Math.min(100,d.projected/target*100):0;
+    return '<div class="cityEventRow"><b>'+places[d.id].name+'</b><span>Stage '+d.stage+'</span>'+
+      '<small>'+(d.stage===3?'District interchange established.':'Projected attraction '+d.projected.toFixed(1)+'% / '+target.toFixed(1)+'% for next stage at day end.')+'</small>'+
+      (d.stage<3?'<progress max="100" value="'+progress+'" aria-label="Projected district growth"></progress>':'')+
+      (d.route?'<button class="btn" data-growth-route="'+d.route+'">Inspect '+d.name+'</button>':'')+'</div>';
+  }).join(''):'<p class="hint">Advance the simulation to see projected growth and routes serving each district.</p>';
+  box.querySelectorAll('[data-growth-route]').forEach(b=>b.onclick=()=>focusService(+b.dataset.growthRoute));
+}
 function developmentName(area,stage){
   const employment=[9,13,15,24,25].includes(area),airport=[19,27].includes(area);
   return (airport?['','Staff housing','Airport district','Airport interchange']:

@@ -74,7 +74,7 @@ function loadCheckpoint(){
     running=false;stopTimer();setDifficulty(d.difficulty);
     restoreCity(d.city);missionStage=Number.isInteger(d.missionStage)?Math.max(0,Math.min(4,d.missionVersion===2?d.missionStage:d.missionStage>=2?4:d.missionStage)):0;
     missionChoiceId=d.missionChoiceId??null;missionResultId=d.missionResultId??null;missionChoices=null;$('missionChoices').dataset.ready='';lines=d.lines;budget=d.budget;finance=d.finance;minutes=d.minutes;
-    speed=[1,2,4].includes(d.speed)?d.speed:1;serial=Math.max(0,...lines.map(l=>l.id))+1;
+    speed=[1,2,4,8,16].includes(d.speed)?d.speed:1;serial=Math.max(0,...lines.map(l=>l.id))+1;
     selected=lines[0]?.id??null;draft=[];history=[];shiftRecords=d.records;lastResult=null;
     resetVehicleClock();vehicleClock=Number.isFinite(d.vehicleClock)?d.vehicleClock:0;
     $('speed').textContent=speed+'×';showDifficulty();render();measure(false);renderShiftReport();renderCity();showConsolePanel('briefPanel');
