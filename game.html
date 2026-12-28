@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cityline — Bengaluru Operations</title><link rel="stylesheet" href="console.css"><script src="theme.js"></script></head>
+<body>
+<main class="mapcanvas" aria-label="Bengaluru operations map"><svg id="map" viewBox="0 0 900 650" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive Bengaluru street map">
+<defs>
+<radialGradient id="demandLow"><stop offset="0" stop-color="#36a9cd" stop-opacity=".85"/><stop offset=".55" stop-color="#477fc4" stop-opacity=".45"/><stop offset="1" stop-color="#477fc4" stop-opacity="0"/></radialGradient>
+<radialGradient id="demandMid"><stop offset="0" stop-color="#e6b938" stop-opacity=".95"/><stop offset=".35" stop-color="#84bc58" stop-opacity=".8"/><stop offset=".7" stop-color="#36a9cd" stop-opacity=".5"/><stop offset="1" stop-color="#477fc4" stop-opacity="0"/></radialGradient>
+<radialGradient id="demandHigh"><stop offset="0" stop-color="#c92732" stop-opacity=".98"/><stop offset=".24" stop-color="#ef662d" stop-opacity=".95"/><stop offset=".48" stop-color="#e9c23d" stop-opacity=".8"/><stop offset=".72" stop-color="#50af89" stop-opacity=".55"/><stop offset="1" stop-color="#397cc2" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="100%" height="100%" fill="#e6e4d2"/>
+<g id="tiles" pointer-events="none"></g><g id="trafficLines"></g>
+  <g id="heat" pointer-events="none"></g><g id="lines"></g><g id="developmentLayer" pointer-events="none"></g><g id="impactActivity" pointer-events="none"></g><g id="vehiclePaths" visibility="hidden" pointer-events="none"></g><g id="vehicles"></g><g id="passengerActivity" pointer-events="none"></g><g id="stations"></g><g id="trafficMarks"></g>
+</svg></main>
+<div class="mapLoading" id="mapLoading" role="status"><div class="loadingCard"><span class="loadingLine"></span><b>Loading Bengaluru map</b><small>Preparing routes and city data…</small></div></div>
+<aside class="hud missionCard" id="missionCard" hidden aria-label="First mission">
+  <div class="eyebrow" id="briefEyebrow">Planning brief · 01</div><h2 id="missionTitle">Connect Silk Board to Koramangala</h2>
+  <p id="missionText">These stops have unmet demand. Plan a short bus link and see its effect before building.</p>
+  <div id="missionChoices" hidden></div>
+  <div class="buttonRow"><button class="btn primary" id="missionAction">Plan this link</button><button class="btn" id="missionSkip">Dismiss</button></div>
+</aside>
+<header class="hud topbar">
+  <div class="brand"><span class="brandMark"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 23V12L14 4H23 M11 24V16L21 8H24"/><circle cx="5" cy="23" r="2" fill="currentColor" stroke="none"/></svg></span><div><strong>Cityline</strong><span class="tiny" id="brandState">Bengaluru · Planning</span></div></div>
+  <div class="topStats">
+    <div class="topStat"><span class="tiny">Funds</span><b id="budget">—</b></div>
+    <div class="topStat"><span class="tiny">Net / 5m</span><b id="opsNet">—</b></div>
+    <div class="topStat"><span class="tiny">Served</span><b id="served">—</b></div>
+    <div class="topStat"><span class="tiny">Journey</span><b id="journey">—</b></div>
+    <div class="topStat"><span class="tiny">City time</span><b id="time">08:00</b></div>
+  </div>
+  <nav class="topActions" aria-label="Operations">
+    <button class="btn" data-panel-toggle="cityPanel"><span id="cityDay">Day 1</span> · <span id="cityMode">Career</span></button>
+    
+    <button class="btn primary" data-panel-toggle="buildPanel">＋ Build</button>
+
+    <div class="simGroup"><button class="btn" id="play">▶ Play</button><button class="btn" id="step" title="Advance five minutes">+5m</button><button class="btn" id="speed" title="Cycle simulation speed">1×</button></div>
+    <details class="toolsMenu" id="toolsMenu"><summary>Network tools</summary><div class="toolsMenuBody">
+      <button class="btn" data-panel-toggle="routePanel">Routes</button>
+      <button class="btn" data-panel-toggle="financePanel">Finance</button>
+      <button class="btn" data-panel-toggle="incidentPanel">Alerts <span id="incidentCount">0</span></button>
+      <button class="btn" data-panel-toggle="settingsPanel">Settings</button>
+    </div></details>
+  </nav>
+  <span id="runState" class="hidden">Running</span>
+</header>
+<aside class="hud floating routePanel" id="routePanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Service network</div><h2>Routes <span id="routeCount"></span></h2></div><button class="iconBtn" data-panel-close="routePanel" aria-label="Close routes">×</button></div>
+  <div class="panelBody"><div class="routeList" id="routeList"></div><p class="hint">Load is the busiest segment. Net is credits per 5 minutes.</p></div>
+</aside>
+<aside class="hud floating rightPanel" id="inspectorPanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Selected service</div><h2>Route inspector</h2></div><button class="iconBtn" data-panel-close="inspectorPanel" aria-label="Close inspector">×</button></div>
+  <div class="panelBody"><div class="inspectorStats"><div><span class="tiny">Net / 5m</span><b id="inspectorNet">—</b></div><div><span class="tiny">Peak load</span><b id="inspectorLoad">—</b></div><div><span class="tiny">Delay</span><b id="inspectorDelay">—</b></div></div><div id="details" class="lineinfo"></div><p id="inspectorAdvice" class="advice"></p>
+  <div class="passengerStory" id="inspectorStory" hidden><div class="eyebrow">Passenger activity</div><b id="storyTitle"></b><p id="storyDetail"></p></div>
+    <div class="section" id="upgradeBox" hidden><div class="eyebrow">Capacity planning</div><h3 id="upgradeTitle">Upgrade</h3>
+  <p id="upgradeReason"></p><button class="btn full" id="upgradePreview">Preview upgrade</button></div>
+  <div id="editControls"><div class="section"><label class="rangeLabel" for="freq">Headway <b id="freqVal">8 min</b></label><input id="freq" type="range" min="3" max="30" step="1"><p>Lower headways increase service and operating costs.</p></div>
+    <div class="section"><label class="rangeLabel" for="fare">Fare / boarding <b id="fareVal">—</b></label><input id="fare" type="range" min=".003" max=".060" step=".001"><p>Higher fares can reduce demand.</p></div>
+    <button class="btn full" id="remove">Remove route</button></div>
+  </div>
+</aside>
+<aside class="hud floating rightPanel" id="buildPanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Network planning</div><h2>Build a route</h2></div><button class="iconBtn" data-panel-close="buildPanel" aria-label="Close build tools">×</button></div>
+  <div class="panelBody" id="buildBody"><div class="stopSearch">
+  <label for="stopQuery">Find a stop</label><input id="stopQuery" type="search" placeholder="Search Bengaluru stops" autocomplete="off" aria-controls="stopResults">
+  <div id="stopResults" aria-live="polite"></div></div><div id="modes"></div><details class="section"><summary>Unserved trip opportunities</summary><div id="opportunityList"></div></details><div class="section" id="draftSection"><h3>Route draft</h3><div id="draftText" class="draft"></div><p>Click map stops in service order. Dashed sections are proposed links.</p>
+    <div class="previewBox" id="previewBox" hidden aria-live="polite"><div class="eyebrow">Before you build</div><div id="previewStats"></div><p id="previewAdvice"></p></div>
+    <button class="btn primary full" id="build">Build route</button><div class="buttonRow" style="margin-top:7px"><button class="btn" id="back">Back</button><button class="btn" id="clear">Clear</button><button class="btn" id="undo">Undo</button></div>
+  </div></div>
+</aside>
+<aside class="hud floating financePanel" id="financePanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Credits · per 5 simulated minutes</div><h2>Finance ledger</h2></div><button class="iconBtn" data-panel-close="financePanel" aria-label="Close finance">×</button></div>
+  <div class="panelBody"><div class="financeSummary">
+    <div><span class="tiny">Fare revenue</span><b id="financeRevenue">—</b></div>
+    <div><span class="tiny">Service + upkeep</span><b id="financeCost">—</b></div>
+    <div><span class="tiny">Operating net</span><b id="financeNet">—</b></div>
+    <div><span class="tiny">Shift net</span><b id="shiftNet">—</b></div>
+    <div><span class="tiny">Capital spent</span><b id="capitalSpent">—</b></div>
+  </div><div class="trendBox"><div class="eyebrow">Operating net · this shift</div><svg viewBox="0 0 360 72" aria-label="Operating net trend"><path id="financeTrend" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+  <div class="financeTable"><table><thead><tr><th>Service</th><th>Boardings</th><th>Revenue</th><th>Operating</th><th>Upkeep</th><th>Net</th></tr></thead><tbody id="financeRows"></tbody></table></div>
+  <p>Playing or stepping posts revenue and costs to funds. Select a service to adjust fares and frequency.</p></div>
+</aside>
+<aside class="hud floating rightPanel" id="incidentPanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Live simulation</div><h2>Service alerts</h2></div><button class="iconBtn" data-panel-close="incidentPanel" aria-label="Close alerts">×</button></div>
+  <div class="panelBody"><div id="incidentList"></div><p>Guided pace highlights severe crowding and delays. Open a route for its full statistics.</p></div>
+</aside>
+<aside class="hud floating rightPanel" id="trafficPanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Time-of-day scenario</div><h2>Traffic lens</h2></div><button class="iconBtn" data-panel-close="trafficPanel" aria-label="Close traffic">×</button></div>
+  <div class="panelBody"><div class="trafficLegend"><span style="--c:#35805a">Light</span><span style="--c:#d39a26">Moderate</span><span style="--c:#db562f">Heavy</span><span style="--c:#a72d29">Severe</span></div>
+  <div id="trafficDetail" class="lineinfo"></div><div id="hotspots"></div><p>Select an area to zoom in. Click a coloured road for its name. Levels are simulated.</p></div>
+</aside>
+<aside class="hud floating rightPanel" id="settingsPanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Console</div><h2>Settings</h2></div><button class="iconBtn" data-panel-close="settingsPanel" aria-label="Close settings">×</button></div>
+  <div class="panelBody"><div class="section"><label class="layerToggle"><input type="checkbox" id="guidedPace" checked> Guided pace</label><p>Slower clock, pause when planning, and pause for new incidents.</p></div>
+  <div class="section"><label class="rangeLabel" for="shiftDifficulty">Shift difficulty</label>
+  <select id="shiftDifficulty" data-difficulty><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="pro">Pro</option></select><p data-difficulty-description></p></div>
+  <div class="buttonRow"><button class="btn" data-theme-toggle>Light mode</button><button class="btn" id="help">How to play</button></div>
+  <div class="section"><h3>Checkpoint</h3><div class="buttonRow"><button class="btn" id="saveShift">Save</button><button class="btn" id="loadShift">Load</button></div>
+  <button class="btn" data-panel-toggle="briefPanel" style="margin-top:8px">Shift report</button></div>
+  <div class="section"><div class="buttonRow"><button class="btn" id="reset">Reset shift</button><button class="btn" id="home">Start screen</button></div></div></div>
+</aside>
+<aside class="hud floating rightPanel" id="cityPanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">City operations</div><h2>Daily forecast</h2></div><button class="iconBtn" data-panel-close="cityPanel" aria-label="Close forecast">×</button></div>
+  <div class="panelBody"><div class="section"><div class="eyebrow">Today's scenario</div><h3 id="cityScenario"></h3><p id="cityForecast"></p>
+  <div class="passengerStory"><div class="eyebrow">City bulletin</div><b id="cityBulletin"></b><p id="cityFocus"></p></div></div>
+  <div class="section"><h3>Build access</h3><p id="cityUnlocks"></p></div><div class="section"><h3>Career objectives</h3><div id="cityGoals"></div></div>
+    <div class="section"><h3>Today's demand schedule</h3><div id="pulseSchedule"></div></div>
+    <div class="section"><h3>Planning desk</h3><p class="hint">Compare expansion, capacity and efficiency opportunities.</p><button class="btn full" id="comparePlans">Compare opportunities</button><div id="planOptions"></div></div>
+    <div class="section"><h3>District growth</h3><div id="districtGrowth"></div></div>
+    <div class="section"><h3>Neighbourhood stories</h3><div id="developmentStories"></div></div>
+    <div class="section"><h3>Milestone rewards</h3><div id="cityMilestones"></div></div>
+  <div class="section"><h3>Recent days</h3><p id="cityHistory"></p></div>
+  <p id="cityFunding" class="hint"></p><p id="cityStatus" class="hint"></p><button class="btn primary full" id="nextDay" hidden>Continue to next day</button>
+  <button class="btn full" id="emergencyFunds" hidden>Request emergency grant (+250 cr)</button></div>
+</aside>
+<aside class="hud floating rightPanel" id="briefPanel" hidden>
+  <div class="panelHead"><div><div class="eyebrow">Operations review</div><h2>Shift report</h2></div><button class="iconBtn" data-panel-close="briefPanel" aria-label="Close report">×</button></div>
+  <div class="panelBody"><p id="reportProgress" class="hint"></p>
+    <div class="reportGrid"><div><span class="tiny">Score</span><b id="reportScore">—</b></div><div><span class="tiny">Served</span><b id="reportServed">—</b></div>
+    <div><span class="tiny">Net</span><b id="reportNet">—</b></div><div><span class="tiny">Peak load</span><b id="reportPeak">—</b></div></div>
+    <div class="trendBox"><div class="eyebrow">Net trend</div><svg viewBox="0 0 360 72" aria-label="Shift net trend"><path id="netTrend" fill="none" stroke="var(--accent)" stroke-width="2.5"/></svg></div>
+    <div class="section"><h3>Shift goals</h3><div id="reportGoals"></div><p>Trips served: <b id="reportTrips">0</b></p></div><button class="btn primary full" id="reportContinue" hidden>Continue to next day</button><button class="btn full" id="reportGrant" hidden>Request emergency grant (+250 cr)</button>
+  </div>
+</aside>
+<a class="mapCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><div class="bottomDock">
+  <button class="hud dockBox incidentBar" id="incidentBar"><i class="incidentDot" id="incidentIndicator"></i><b>STATUS</b><span id="incidentPreview">Network status</span></button>
+  <div class="hud dockBox mapTools">
+    <label class="layerToggle"><input type="checkbox" id="demand" checked> Demand</label>
+      <label class="layerToggle"><input type="checkbox" id="developmentToggle" checked> Development</label>
+    <select id="heatType" aria-label="Heatmap measure"><option value="all">All trips</option><option value="unserved">Unserved</option></select><label class="layerToggle"><input type="checkbox" id="traffic"> Traffic</label>
+    <button class="btn" data-panel-toggle="trafficPanel">Hotspots</button>
+    <div class="heatLegend hidden" id="heatLegend"><i></i><span id="heatLegendLabel">All trips</span><span>Low → High</span></div>
+    <button class="iconBtn" id="zoomOut" aria-label="Zoom out">−</button><button class="iconBtn" id="zoomIn" aria-label="Zoom in">＋</button>
+    <button class="btn" id="mapHome">Home</button>
+  </div>
+</div>
+<div id="notice" class="hud statusLine" aria-live="polite" hidden></div>
+<div class="overlay" id="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+  <div class="dialoghead"><h2 id="dialogTitle"></h2><button class="btn" id="close">Close</button></div><div id="dialogBody"></div>
+</div></div>
+<script>
+window.addEventListener('error',function(e){
+  const loading=document.getElementById('mapLoading');
+  if(loading&&!loading.hidden){
+    loading.querySelector('b').textContent='Cityline could not start';
+    loading.querySelector('small').textContent=e.message||'A game file could not be loaded. Restart the local server and refresh.';
+    loading.querySelector('.loadingLine').style.animation='none';
+  }
+},true);
+</script>
+<script src="blr-data.js"></script><script src="basemap.js"></script>
+<script src="traffic-data.js"></script><script src="traffic-ui.js"></script>
+<script src="route-geometry.js"></script><script src="route-ui.js"></script>
+<script src="finance.js"></script><script src="difficulty.js"></script><script src="city-progression.js"></script><script src="capacity-upgrades.js"></script><script src="simulation.js"></script><script src="console-ui.js"></script><script src="vehicle-ui.js"></script><script src="shift-ui.js"></script><script src="stop-search.js"></script><script src="player-guidance.js"></script>
+  <script src="district-development.js"></script>
+  <script>
+const $=id=>document.getElementById(id);
+const places=[
+['Nagasandra',13.0480,77.5001],['Hebbal',13.0358,77.5970],['Yelahanka',13.1007,77.5963],['Yeshwanthpur',13.0285,77.5408],
+['Malleshwaram',13.0035,77.5642],['Majestic',12.9767,77.5713],['Shivajinagar',12.9857,77.6044],['Indiranagar',12.9784,77.6408],
+['Baiyappanahalli',12.9902,77.6520],['Whitefield',12.9697,77.7499],['Jayanagar',12.9250,77.5938],['Lalbagh',12.9507,77.5848],
+['Silk Institute',12.8912,77.4997],['Electronic City',12.8456,77.6603],['Koramangala',12.9352,77.6245],['Marathahalli',12.9562,77.7011],
+['KR Puram',13.0070,77.6951],['Kengeri',12.9148,77.4856],['Banashankari',12.9255,77.5468],
+['Kempegowda Airport',13.1989,77.7056],['Silk Board',12.9172,77.6225],
+['Vidhana Soudha',12.9796,77.5907],['Cubbon Park',12.9763,77.5929],
+['IISc',13.0219,77.5671],['Manyata Tech Park',13.0480,77.6204],
+['ITPL',12.9856,77.7373],['KR Market',12.9638,77.5775],
+['Devanahalli',13.2469,77.7137]
+].map((p,i)=>({id:i,name:p[0],lat:p[1],lon:p[2],x:0,y:0}));
+const modes=[
+{id:'bus',name:'City bus',color:'#ff9b55',cost:.65,cap:55,speed:19,op:.06},
+{id:'brt',name:'BRT',color:'#d09aff',cost:2.4,cap:125,speed:28,op:.12},
+{id:'metro',name:'Metro',color:'#40d9aa',cost:12,cap:850,speed:38,op:.42},
+{id:'train',name:'Local train',color:'#69b8ff',cost:4.5,cap:650,speed:45,op:.31}];
+const mode=id=>modes.find(m=>m.id===id);
+const initial=[
+{id:1,name:'Green corridor',mode:'metro',stops:[0,3,4,5,11,10,18,12],freq:8},
+{id:2,name:'East–west corridor',mode:'metro',stops:[17,5,6,7,8,9],freq:7},
+{id:3,name:'North local',mode:'train',stops:[2,1,3,5],freq:15},
+{id:4,name:'IT connector',mode:'bus',stops:[5,11,14,15,9],freq:8},
+{id:5,name:'South connector',mode:'bus',stops:[10,14,13],freq:10},
+{id:6,name:'Airport express',mode:'bus',stops:[5,1,19],freq:15}];
+const od=[
+[0,5,110],[2,5,95],[1,7,105],[3,9,110],[4,14,75],[10,9,105],[12,5,85],[13,5,100],[13,14,80],[17,9,85],[16,7,65],[18,15,75],[8,14,60],[2,9,65],[12,13,55],
+[19,5,65],[19,25,50],[20,14,65],[24,3,35]
+];
+let lines,budget,selected,tool='bus',draft=[],running=false,speed=1,minutes=480,serial=7,history=[],lastResult=null,timer=null;
+function distance(a,b){const p=places[a],q=places[b],r=Math.PI/180,dlat=(q.lat-p.lat)*r,dlon=(q.lon-p.lon)*r;const h=Math.sin(dlat/2)**2+Math.cos(p.lat*r)*Math.cos(q.lat*r)*Math.sin(dlon/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(h)))}
+function length(stops,kind=tool){return stops.slice(1).reduce((v,b,i)=>v+routeKm(stops[i],b,kind),0)}
+function cost(){return Math.ceil(length(draft)*mode(tool).cost*difficulties[difficulty].capital*10)/10}
+function say(s){showNotice(s)}
+function snapshot(){history.push({lines:JSON.parse(JSON.stringify(lines)),budget,capital:finance.capital,at:minutes,selected,serial});if(history.length>30)history.shift()}
+function reset(){resetMission();lastPausedIncident='';resetCity();resetShiftStats();resetVehicleClock();resetFinance();lines=JSON.parse(JSON.stringify(initial));budget=cityState.mode==='sandbox'?(requestedCity.startBudget||600):difficulties[difficulty].budget;selected=1;serial=7;draft=[];history=[];minutes=480;running=false;lastResult=null;stopTimer();render();measure(false);say('Planning paused. Review the map, then press Play.')}
+function renderModes(){$('modes').innerHTML=modes.map(m=>'<button class="tool '+(tool===m.id?'active':'')+'" data-mode="'+m.id+'" '+(canBuildMode(m.id)?'':'disabled')+' style="--c:'+m.color+'" aria-pressed="'+(tool===m.id)+'"><i class="swatch"></i><span><b>'+m.name+'</b><small>'+(m.cost*difficulties[difficulty].capital).toFixed(2)+(canBuildMode(m.id)?' cr / km':' · '+modeUnlockLabel(m.id))+'</small></span></button>').join('');
+$('modes').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{tool=b.dataset.mode;renderModes();renderDraft();say(mode(tool).name+' selected.')})}
+function renderDraft(){$('buildBody').classList.toggle('has-draft',draft.length>=2);$('draftText').textContent=draft.length?draft.map(i=>places[i].name).join(' → ')+' · '+length(draft).toFixed(1)+' km · '+cost().toFixed(1)+' cr':'Choose two or more stops on the map.';
+$('build').disabled=draft.length<2||lines.length>=80||!canAfford(cost());
+$('build').textContent=draft.length>=2?'Build route · '+cost().toFixed(1)+' cr':'Build route';
+queueRoutePreview();renderMission();$('back').disabled=$('clear').disabled=!draft.length;$('undo').disabled=!history.length}
+function points(stops){return stops.map(i=>places[i].x+','+places[i].y).join(' ')}
+function renderMap(){
+$('zoomOut').disabled=mapView.view.zoom<=mapView.minZoom+.001;
+$('zoomIn').disabled=mapView.view.zoom>=15.999;
+places.forEach(p=>{[p.x,p.y]=mapView.point(p.lat,p.lon)});
+  renderDevelopmentMap();
+let routes=lines.map(l=>{let m=mode(l.mode),shape=routeAlignment(l.stops,l.mode);
+return '<path class="routeLine" data-line="'+l.id+'" d="'+shape.d+'" fill="none" stroke="'+m.color+'" stroke-width="'+(selected===l.id?8:5)+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+(selected===l.id?1:.8)+'"/>'+
+(shape.proposed?'<path d="'+shape.proposed+'" fill="none" stroke="#fff8e8" stroke-width="2" stroke-dasharray="4 5" pointer-events="none"/>':'')}).join('');
+$('lines').innerHTML=routes+(draft.length>1?'<path d="'+routeAlignment(draft,tool).d+'" fill="none" stroke="#182c35" stroke-width="4" stroke-dasharray="8 5" pointer-events="none"/>':'');
+$('lines').querySelectorAll('[data-line]').forEach(e=>e.onclick=()=>{if(!draft.length)selectLine(+e.dataset.line)});
+const visible=places.filter(p=>p.x>=0&&p.x<=mapView.width&&p.y>=0&&p.y<=mapView.height);
+const labels=[],labelById=new Map();
+const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+const priority=[19,20,5,9,13,1,3,7,8,12,14,16,17,21,22,23,24,25,26,0,2,4,6,10,11,15,18,27];
+const labelPriority=mapView.view.zoom<12.5?priority.slice(0,13):priority;
+for(const id of labelPriority){let p=visible.find(q=>q.id===id);if(!p)continue;let w=p.name.length*8+5,h=18;
+for(const [x,y] of [[p.x+9,p.y-19],[p.x-w-9,p.y-19],[p.x+9,p.y+5],[p.x-w-9,p.y+5]]){
+let box={x,y,w,h};if(x<2||y<2||x+w>mapView.width-2||y+h>mapView.height-2||labels.some(b=>intersects(box,b))||visible.some(q=>intersects(box,{x:q.x-6,y:q.y-6,w:12,h:12})))continue;
+labels.push(box);labelById.set(id,box);break}}
+$('stations').innerHTML=visible.map(p=>{let served=lines.some(l=>l.stops.includes(p.id)),inDraft=draft.includes(p.id),b=labelById.get(p.id);
+let symbol=p.id===19&&!inDraft?'<circle cx="'+p.x+'" cy="'+p.y+'" r="9" fill="#182c35"/><path d="M'+(p.x-6)+' '+p.y+'l5 -2 2 -5 2 0 -1 5 4 2 -4 1 1 5 -2 0 -2 -5 -5 -1Z" fill="#fff8e8"/>':
+'<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(inDraft?8:served?5.5:4)+'" fill="'+(inDraft?'#db562f':'#f4efdf')+'" stroke="#182c35" stroke-width="2"/>';
+  const growth=cityState.growth?(cityState.attraction[p.id]||0):0;
+  const ring=growth>=.02?'<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(10+Math.min(12,growth*35))+'" fill="#67dfb3" fill-opacity=".12" stroke="#67dfb3" stroke-opacity=".65" stroke-width="1.5" pointer-events="none"/>':'';
+  return '<g class="station" data-stop="'+p.id+'" tabindex="0" role="button" aria-label="Add '+p.name+' to draft"><title>'+p.name+(growth>=.02?' · +'+Math.round(growth*100)+'% district demand':'')+'</title>'+ring+'<circle cx="'+p.x+'" cy="'+p.y+'" r="10" fill="transparent"/>'+symbol+(b?'<text class="stationLabel" x="'+b.x+'" y="'+(b.y+14)+'">'+p.name+'</text>':'')+'</g>'}).join('');
+$('stations').querySelectorAll('[data-stop]').forEach(e=>{e.onclick=()=>addStop(+e.dataset.stop);e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();addStop(+e.dataset.stop)}}});
+renderVehicles();drawPassengers();
+renderHeat();drawTraffic()}
+let heatRenderKey='';
+function renderHeat(){
+let on=$('demand').checked,weights=places.map(()=>0),unserved=$('heatType').value==='unserved';
+if(unserved)demandGaps.forEach(g=>{weights[g.a]+=g.count;weights[g.b]+=g.count});
+else cityDemand().forEach(([a,b,v])=>{weights[a]+=v;weights[b]+=v});
+$('heatLegendLabel').textContent=unserved?'Unserved trips':'All trips';
+let max=Math.max(...weights)||1,scale=Math.pow(2,mapView.view.zoom-14);
+$('heatLegend').classList.toggle('hidden',!on);
+const key=on?[unserved,weights.join(','),mapView.view.zoom,...places.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1))].join('|'):'off';
+if(key===heatRenderKey)return;heatRenderKey=key;
+$('heat').innerHTML=on?places.map(p=>{
+let v=weights[p.id]/max;if(!v)return '';
+let r=Math.max(12,Math.min(260,420*scale*(.65+.5*v)));
+let gradient=v>=.65?'demandHigh':v>=.35?'demandMid':'demandLow';
+return '<circle cx="'+p.x+'" cy="'+p.y+'" r="'+r+'" fill="url(#'+gradient+')" opacity="'+(.42+.30*v)+'"/>';
+}).join(''):'';
+}
+function addStop(id){if(draft.length>=100){say('A route can contain up to 100 stops.');return}showConsolePanel('buildPanel');if(draft[draft.length-1]===id)return;draft.push(id);renderMap();renderDraft();say('Added '+places[id].name+' to draft.')}
+function selectLine(id){selected=id;renderMap();renderLedger();openInspector()}
+function renderLedger(){$('routeCount').textContent=lines.length;
+$('routeList').innerHTML=lines.map(routeStrip).join('');
+$('routeList').querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>focusService(+e.dataset.id));let l=lines.find(l=>l.id===selected);$('editControls').classList.toggle('hidden',!l);
+if(l){$('details').textContent=mode(l.mode).name+' · '+length(l.stops,l.mode).toFixed(1)+' km · '+l.stops.length+' stops. '+l.stops.map(i=>places[i].name).join(' → ');$('freq').value=l.freq;$('freqVal').textContent=l.freq+' min';$('fare').value=fareOf(l);$('fareVal').textContent=credits(fareOf(l))}else $('details').textContent='Select a route.'}
+function render(){if(!canBuildMode(tool))tool='bus';renderModes();renderMap();renderDraft();renderLedger();clock()}
+function clock(){$('time').textContent=String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');$('budget').innerHTML=cityState.unlimited?'∞ <small>cr</small>':budget.toFixed(2)+' <small>cr</small>'}
+function measure(advance){
+const sim=simulateTransit({lines,places,od:cityDemand(),mode,routeKm,roadDelay,fareOf,baseFares,minutes,demandMultiplier:difficulties[difficulty].demand});
+const {rows,total,served,weighted,used,flows}=sim;
+const lineById=new Map(lines.map(l=>[l.id,l]));
+rows.forEach(r=>Object.assign(r,routeExpenses(lineById.get(r.id))));
+setPassengerFlows(flows);setDemandGaps(sim.gaps);renderHeat();
+rows.forEach(r=>{
+  const l=lineById.get(r.id),m=mode(l.mode),cap=m.cap*5/l.freq*serviceFactor(l)*capacityMultiplier(l);
+  let peak=0,delay=0;
+  for(let i=1;i<l.stops.length;i++){
+    peak=Math.max(peak,(used.get(l.id+':'+i+':0')||0)/cap,(used.get(l.id+':'+i+':1')||0)/cap);
+    const factor=l.mode==='bus'?.55:l.mode==='brt'?.25:0;
+    delay=Math.max(delay,factor*roadDelay(l.stops[i-1],l.stops[i]));
+  }
+  r.occupancy=Math.min(100,Math.round(peak*100));r.delay=Math.round((delay+1/serviceFactor(l)-1)*100);
+});
+let totals=rows.reduce((a,r)=>({revenue:a.revenue+r.revenue,operating:a.operating+r.operating,maintenance:a.maintenance+r.maintenance}),{revenue:0,operating:0,maintenance:0});
+let net=totals.revenue-totals.operating-totals.maintenance;
+if(advance){
+  commitFinance(totals);recordShift(sim,rows,net);recordCityActivity(sim.flows);awardCityMilestones(rows);minutes+=5;announceDemandPulse();
+  if(cityFundsExhausted()){running=false;stopTimer();say('Funds exhausted. Review your daily forecast.');showConsolePanel('cityPanel')}
+  else if(minutes>=1320){running=false;stopTimer();recordCityDay();say('Service day complete.');showConsolePanel('briefPanel')}
+
+}
+lastResult={served,total,avg:served?weighted/served:0};
+$('served').innerHTML=(total?Math.round(served/total*100):0)+'<small>%</small>';
+$('journey').innerHTML=served?Math.round(weighted/served)+' <small>min</small>':'—';
+clock();updatePlayback();drawTraffic();renderFinance(rows);renderOps(rows);renderShiftReport();renderCity();renderMission();if(draft.length>=2)queueRoutePreview();
+}
+function updatePlayback(){document.body.classList.toggle('sim-paused',!running);$('runState').textContent='/ '+(running?'Running':'Paused');$('brandState').textContent='Bengaluru · '+(running?'Running':'Planning');$('play').textContent=running?'Ⅱ Pause':'▶ Play';$('play').classList.toggle('active',running);
+if(typeof svgMap!=='undefined'){if(running)svgMap.unpauseAnimations?.();else svgMap.pauseAnimations?.()}}
+function stopTimer(){if(timer)clearInterval(timer);timer=null}
+function startTimer(){
+  stopTimer();timer=setInterval(()=>{
+    measure(true);
+    const event=cityIncident(),key=cityState.day+'|'+(event?.name||'');
+    if(running&&guidedPace&&event?.active&&lastPausedIncident!==key){
+      lastPausedIncident=key;running=false;stopTimer();updatePlayback();
+      say('Paused for incident: '+event.name+'. Review Status or resume.');
+    }
+  },(guidedPace?4000:2000)/speed);
+}
+$('play').onclick=()=>{if(!running&&(minutes>=1320||cityFundsExhausted())){showConsolePanel('cityPanel');return}running=!running;if(running)startTimer();else stopTimer();updatePlayback()};
+$('step').onclick=()=>{if(minutes>=1320||cityFundsExhausted()){showConsolePanel('cityPanel');return}running=false;stopTimer();measure(true)};
+$('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('speed').textContent=speed+'×';if(running)startTimer();renderVehicles()};
+$('demand').onchange=renderHeat;$('traffic').onchange=drawTraffic;
+  $('developmentToggle').onchange=renderDevelopmentMap;
+$('back').onclick=()=>{draft.pop();renderMap();renderDraft()};$('clear').onclick=()=>{draft=[];renderMap();renderDraft()};
+$('build').onclick=()=>{if(draft.length<2||lines.length>=80||!canBuildMode(tool)||!canAfford(cost()))return;rememberMissionBuild(draft,serial);snapshot();let c=cost();budget-=c;finance.capital+=c;let id=serial++;lines.push({id,name:mode(tool).name+' '+id,mode:tool,stops:[...draft],freq:tool==='bus'?10:tool==='train'?15:8});selected=id;draft=[];render();measure(false);openInspector();say('Route built for '+c.toFixed(1)+' cr.')};
+$('upgradePreview').onclick=previewUpgrade;
+$('freq').oninput=()=>$('freqVal').textContent=$('freq').value+' min';$('freq').onchange=()=>{let l=lines.find(l=>l.id===selected);if(l){snapshot();l.freq=+$('freq').value;renderLedger();renderDraft();measure(false);say('Service frequency updated.')}};
+let pendingAction=null,previousFocus=null;
+function dialog(title,html,action){previousFocus=document.activeElement;$('dialogTitle').textContent=title;$('dialogBody').innerHTML=html;pendingAction=action||null;$('overlay').classList.add('open');$('close').focus()}
+function closeDialog(){$('shiftDifficulty').value=difficulty;$('overlay').classList.remove('open');pendingAction=null;if(previousFocus)previousFocus.focus()}
+function confirmDialog(title,body,action){dialog(title,'<p>'+body+'</p><button class="primary" id="confirm">Confirm</button>',action);$('confirm').onclick=()=>{let fn=pendingAction;closeDialog();if(fn)fn()}}
+$('remove').onclick=()=>{let l=lines.find(l=>l.id===selected);if(!l)return;confirmDialog('Remove service?','Remove '+l.name+'? Construction costs will not be refunded.',()=>{snapshot();lines=lines.filter(x=>x.id!==l.id);selected=lines[0]?.id??null;render();measure(false);say('Service removed.')})};
+$('fare').oninput=()=>$('fareVal').textContent=credits(+$('fare').value);
+$('fare').onchange=()=>{let l=lines.find(l=>l.id===selected);if(l){snapshot();l.fare=+$('fare').value;renderLedger();measure(false);say('Fare updated.')}};
+$('undo').onclick=()=>{if(!history.length)return;let h=history.pop();lines=h.lines;let refund=minutes===h.at?Math.max(0,finance.capital-h.capital):0;budget+=refund;finance.capital-=refund;selected=h.selected;serial=h.serial;draft=[];render();measure(false);say(refund?'Edit undone. Capital refunded.':'Edit undone. Earlier construction costs remain spent.')};
+$('reset').onclick=()=>confirmDialog('Reset shift?','Discard your current network changes and start again?',reset);
+$('help').onclick=()=>dialog('How to play','<ol><li>Open Day to review the forecast and career objectives. At 22:00, continue to the next day with your network and funds intact.</li><li>Press Play to run the city, or use +5m to advance one interval. Pause freely while planning.</li><li>Use Demand and switch to Unserved to find unmet trips. Traffic and Hotspots show simulated road delays.</li><li>Open Build, choose a mode and click stops in service order. Unserved trip opportunities can start a draft for you.</li><li>Select a route to inspect its peak load, net and delay. Adjust its fare and headway. Shorter headways cost more, and high fares can discourage trips.</li><li>Passengers may transfer between services. Review Finance for operating costs and capital spending, and use Settings for the shift report or a local checkpoint.</li></ol><p>Map data © OpenStreetMap contributors, ODbL. Demand, traffic and finances are simulated. Dashed links are proposed. Drag to pan and use + / − to zoom.</p>');
+$('home').onclick=()=>{running=false;stopTimer();updatePlayback();location.href='index.html?difficulty='+difficulty+'&mode='+cityState.mode};
+$('close').onclick=closeDialog;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeDialog()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('overlay').classList.contains('open'))closeDialog()});
+const mapView=CityMap.create($('tiles'),900,650,13.02,77.615,11.15);
+function refreshView(){renderMap()}
+$('zoomIn').onclick=()=>{mapView.setZoom(mapView.view.zoom+1);refreshView()};
+$('zoomOut').onclick=()=>{mapView.setZoom(mapView.view.zoom-1);refreshView()};
+$('mapHome').onclick=()=>{mapView.reset();refreshView()};
+const svgMap=$('map');let drag=null;
+function mapPoint(e){let p=svgMap.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svgMap.getScreenCTM().inverse())}
+const dragLayers=['lines','stations','vehicles','heat','trafficMarks','passengerActivity'];
+svgMap.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.station,.routeLine,.trafficLine'))return;
+  let p=mapPoint(e);drag={x:p.x,y:p.y,id:e.pointerId,anchor:mapView.point(12.975,77.615),traffic:$('trafficLines').getAttribute('transform')||''};
+  svgMap.setPointerCapture(e.pointerId);
+});
+svgMap.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  let p=mapPoint(e),dx=p.x-drag.x,dy=p.y-drag.y;drag.x=p.x;drag.y=p.y;mapView.pan(dx,dy);
+  let a=mapView.point(12.975,77.615),tr='translate('+(a[0]-drag.anchor[0])+' '+(a[1]-drag.anchor[1])+')';
+  dragLayers.forEach(id=>$(id).setAttribute('transform',tr));
+  $('trafficLines').setAttribute('transform',tr+' '+drag.traffic);
+});
+function endDrag(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  drag=null;dragLayers.forEach(id=>$(id).removeAttribute('transform'));refreshView();
+}
+svgMap.addEventListener('pointerup',endDrag);svgMap.addEventListener('pointercancel',endDrag);
+svgMap.addEventListener('wheel',e=>{e.preventDefault();if(drag)return;mapView.setZoom(mapView.view.zoom+(e.deltaY<0?1:-1));refreshView()},{passive:false});
+$('shiftDifficulty').onchange=()=>{
+  const chosen=$('shiftDifficulty').value;
+  if(chosen===difficulty)return;
+  running=false;stopTimer();updatePlayback();
+  confirmDialog('Change difficulty?','Starting a new '+difficulties[chosen].label+' shift resets your current network and finances.',()=>{
+    setDifficulty(chosen);showDifficulty();reset();
+  });
+};
+$('nextDay').onclick=$('reportContinue').onclick=nextCityDay;
+$('emergencyFunds').onclick=$('reportGrant').onclick=grantCityFunds;
+$('missionAction').onclick=missionAction;
+$('missionSkip').onclick=()=>{missionStage=4;renderMission()};
+reset();updatePlayback();startVehicleAnimation();
+const mapCanvas=document.querySelector('.mapcanvas');
+function resizeMap(){
+  const w=mapCanvas.clientWidth,h=mapCanvas.clientHeight;
+  if(!w||!h)return;
+  svgMap.setAttribute('viewBox','0 0 '+w+' '+h);
+  mapView.resize(w,h);renderMap();
+}
+if(typeof ResizeObserver!=='undefined'){new ResizeObserver(resizeMap).observe(mapCanvas)}
+else window.addEventListener('resize',resizeMap);
+resizeMap();
+$('mapLoading').hidden=true;
+</script></body></html>
+
+

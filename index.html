@@ -1,0 +1,62 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cityline — Transit Studio</title>
+<style>
+*{box-sizing:border-box}:root{--paper:#f4efdf;--ink:#182c35;--green:#1e604a;--muted:#53645b;--rule:#aab3a0;--mono:Consolas,'Courier New',monospace;--serif:Georgia,serif}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}button,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #db562f;outline-offset:3px}.app{min-height:100vh;display:flex;flex-direction:column}.mast,.foot{padding:13px 30px;display:flex;justify-content:space-between;align-items:center;gap:10px}.mast{border-bottom:1px solid var(--ink)}.brand{font:900 26px Arial,sans-serif;letter-spacing:-1.6px;display:flex;align-items:center;gap:9px}.brand svg{width:35px}.mono{font:11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--muted)}main{display:grid;grid-template-columns:minmax(290px,.82fr) minmax(0,1.45fr);flex:1;min-height:590px}.intro{padding:clamp(24px,4vw,64px);display:flex;flex-direction:column;justify-content:center}.kicker{font:700 11px var(--mono);letter-spacing:1.5px;color:var(--green)}h1{font:700 clamp(48px,6vw,92px)/.94 var(--serif);letter-spacing:-.075em;margin:18px 0 15px}h1 em{color:var(--green);font-weight:400}.desc{font-size:18px;line-height:1.5;max-width:420px;color:var(--muted);margin:0 0 25px}nav{border-top:2px solid var(--ink)}nav button{width:100%;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;display:grid;grid-template-columns:32px 1fr 24px;align-items:center;gap:6px;padding:13px 0;font-weight:700;font-size:19px;letter-spacing:-.6px}nav button:hover{background:#e1e5d5}nav .primary{background:var(--green);color:var(--paper);margin:8px 0 5px;padding:15px 12px}nav small{font:11px var(--mono)}nav span:last-child{text-align:right}.map{display:flex;flex-direction:column;min-width:0;background:#dbe2ce;border-left:1px solid var(--ink)}.maphead,.mapfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 20px}.maphead{border-bottom:1px solid var(--rule)}.city{font:700 32px var(--serif);letter-spacing:-1.5px}.code{font:700 12px var(--mono);border:1px solid var(--green);color:var(--green);padding:6px}.mapart{position:relative;flex:1;min-height:350px;overflow:hidden}.mapart svg{position:absolute;inset:0;width:100%;height:100%;background:#dbe2ce}.mapfoot{border-top:1px solid var(--rule);flex-wrap:wrap}.mapfoot a{color:var(--ink)}.foot{border-top:1px solid var(--ink)}.overlay{position:fixed;inset:0;background:#182c3577;display:none;place-items:center;padding:18px;z-index:5}.overlay.open{display:grid}.panel{width:min(490px,100%);max-height:85vh;overflow:auto;background:var(--paper);border:1px solid var(--ink);box-shadow:5px 5px var(--ink);padding:22px}.panelhead{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:10px}.panel h2{font:700 34px var(--serif);letter-spacing:-1.5px;margin:0}.panel p,.panel li{line-height:1.5;font-size:15px}.close,.btn{border:1px solid var(--ink);background:transparent;padding:8px 11px;font:700 12px var(--mono)}.btn{display:inline-block;background:var(--green);color:var(--paper);margin-top:12px;text-decoration:none}.panel label{display:block;margin:12px 0}.panel textarea,.panel select{width:100%;padding:8px;background:#fffaf0;border:1px solid var(--rule)}.small{font:11px var(--mono);color:var(--muted)}@media(max-width:780px){main{grid-template-columns:1fr;min-height:0}.intro{padding:24px 20px}.map{border-left:0;border-top:1px solid var(--ink)}.mapart{min-height:370px}.mast,.foot{padding:10px 16px}h1{font-size:52px}nav button{padding:10px 0}}@media(max-width:420px){.mast .mono{display:none}.mapart{min-height:290px}}
+.startDifficulty{margin-bottom:15px}.startDifficulty select{display:block;margin-top:5px;padding:7px 10px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);font:700 13px var(--mono)}.startDifficulty p{margin:5px 0 0}
+</style><link rel="stylesheet" href="theme.css"><script src="theme.js"></script><script src="difficulty.js"></script></head><body><div class="app">
+<header class="mast"><div class="brand"><svg viewBox="0 0 36 36" fill="none"><path d="M5 29V15L15 5H31 M13 31V19L23 9H32" stroke="#1e604a" stroke-width="5"/><circle cx="5" cy="29" r="4" fill="#db562f"/></svg>Cityline</div><span class="mono">Transit studio / Edition 01</span><button class="close" data-theme-toggle>Dark mode</button></header>
+<main><section class="intro"><div class="kicker">TRANSIT PLANNING GAME</div><h1>Move the<br><em>city.</em></h1><p class="desc">Plan routes, connect neighbourhoods and keep Bengaluru moving.</p>
+<div class="startDifficulty"><label for="startMode" class="mono">Game mode</label>
+<select id="startMode"><option value="career">Career</option><option value="sandbox">Sandbox</option></select>
+<p class="small" id="modeDescription"></p>
+<div id="sandboxOptions" hidden><label class="small">Starting credits <input id="startBudget" type="number" min="100" max="10000" value="600"></label>
+<label class="small"><input type="checkbox" id="unlimited" checked> Unlimited funds</label>
+<label class="small"><input type="checkbox" id="growth" checked> City growth</label>
+<label class="small"><input type="checkbox" id="events" checked> Daily scenarios</label></div></div>
+<div class="startDifficulty"><label for="startDifficulty" class="mono">Shift difficulty</label>
+<select id="startDifficulty" data-difficulty data-difficulty-start><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="pro">Pro</option></select>
+<p class="small" data-difficulty-description></p></div><nav aria-label="Start menu"><button class="primary" data-panel="city"><small>01</small>Select city<span>→</span></button><button data-panel="how"><small>02</small>How to play<span>→</span></button><button data-panel="settings"><small>03</small>Settings<span>→</span></button><button data-panel="contact"><small>04</small>Contact<span>→</span></button><button data-panel="support"><small>05</small>Support<span>→</span></button></nav></section>
+<section class="map"><div class="maphead"><div><div class="mono">City dossier / 001</div><div class="city">Bengaluru</div></div><span class="code">BLR · IN</span></div><div class="mapart"><svg viewBox="0 0 700 550" aria-label="Bengaluru street map with proposed corridors"><g id="previewTiles"></g><g id="previewRoutes"></g></svg></div><div class="mapfoot"><span class="mono">Proposed corridors · concept</span><a class="mono" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div></section></main>
+<footer class="foot"><span class="mono">Cityline / Planning desk</span><span class="mono">Bengaluru study</span></footer></div>
+<div class="overlay" id="overlay"><section class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="panelhead"><h2 id="panelTitle"></h2><button class="close" id="close">Close</button></div><div id="content"></div></section></div>
+<script src="blr-data.js"></script><script src="basemap.js"></script><script>
+const $=id=>document.getElementById(id);
+const preview=CityMap.create($('previewTiles'),700,550,13.02,77.615,10.95);
+const corridors=[
+{color:'#1e604a',p:[[13.048,77.5001],[13.0285,77.5408],[13.0035,77.5642],[12.9767,77.5713],[12.9507,77.5848],[12.925,77.5938],[12.8912,77.4997]]},
+{color:'#db562f',p:[[13.1989,77.7056],[13.0358,77.597],[13.0285,77.5408]]},
+{color:'#436889',p:[[12.9767,77.5713],[12.9857,77.6044],[12.9784,77.6408],[12.9902,77.652],[12.9697,77.7499]]}];
+$('previewRoutes').innerHTML=corridors.map(l=>{let p=l.p.map(c=>preview.point(...c)),points=p.map(q=>q.join(',')).join(' ');return '<polyline points="'+points+'" fill="none" stroke="#f4efdf" stroke-width="9"/><polyline points="'+points+'" fill="none" stroke="'+l.color+'" stroke-width="5"/>'+p.map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="#f4efdf" stroke="'+l.color+'" stroke-width="2"/>').join('')}).join('');
+let last=null;
+function gameUrl(){
+ const q=new URLSearchParams({difficulty,mode:$('startMode').value});
+ if($('startMode').value==='sandbox'){
+   q.set('budget',String(Math.max(100,Math.min(10000,Number($('startBudget').value)||600))));
+   q.set('funds',$('unlimited').checked?'unlimited':'limited');
+   q.set('growth',$('growth').checked?'on':'off');q.set('events',$('events').checked?'on':'off');
+ }
+ return 'game.html?'+q.toString();
+}
+try{if(new URLSearchParams(location.search).get('mode')==='sandbox')$('startMode').value='sandbox'}catch(e){}
+function updateMode(){
+ const sandbox=$('startMode').value==='sandbox';$('sandboxOptions').hidden=!sandbox;
+ $('modeDescription').textContent=sandbox?'Configure funds, growth and scenarios.':'Manage a growing city with daily objectives and changing scenarios.';
+}
+$('startMode').onchange=updateMode;updateMode();
+function closePanel(){$('overlay').classList.remove('open');if(last)last.focus()}
+function openPanel(key){last=document.activeElement;let panels={
+city:['Select city','<p>Available planning study</p><a class="btn" href="'+gameUrl()+'">Open Bengaluru · BLR →</a>' ],
+how:['How to play','<ol><li>Select Career for daily objectives or Sandbox to configure growth, scenarios and funds.</li><li>Review the Day forecast. Continue after 22:00 to carry your network into the next day.</li><li>Select Bengaluru to open the planning desk.</li><li>Choose bus, BRT, metro or local train.</li><li>Click stops in order and build a route.</li><li>Adjust service frequency and run the simulation.</li></ol>'],
+settings:['Settings','<label><input type="checkbox" id="motion"> Reduce motion</label><label>Interface scale<select id="scale"><option value="1">Default</option><option value="1.1">Larger</option><option value="1.2">Largest</option></select></label><button class="btn" id="save">Save settings</button>'],
+contact:['Contact','<p>Prepare a note to share with your project team.</p><label>Your note<textarea id="feedback" rows="5"></textarea></label><button class="btn" id="copy">Copy note</button><p class="small" id="copyStatus"></p>'],
+support:['Support','<p>The map uses a local OpenStreetMap extract and works offline. Keep blr-data.js and basemap.js next to the HTML files.</p><p>Use the map controls to zoom and drag to pan. The planning routes and demand are simulated.</p>']};
+$('panelTitle').textContent=panels[key][0];$('content').innerHTML=panels[key][1];$('overlay').classList.add('open');$('close').focus();
+if(key==='settings'){let p=read();$('motion').checked=!!p.motion;$('scale').value=p.scale||'1';$('save').onclick=()=>{let prefs={motion:$('motion').checked,scale:$('scale').value};try{localStorage.setItem('citylinePrefs',JSON.stringify(prefs))}catch(e){}apply(prefs);closePanel()}}
+if(key==='contact')$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('feedback').value);$('copyStatus').textContent='Copied.'}catch(e){$('feedback').select();$('copyStatus').textContent='Text selected for copying.'}};
+}
+function read(){try{return JSON.parse(localStorage.getItem('citylinePrefs')||'{}')}catch(e){return {}}}
+function apply(p){document.body.style.zoom=p.scale||'1'}
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));$('close').onclick=closePanel;$('overlay').onclick=e=>{if(e.target===$('overlay'))closePanel()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});apply(read());
+</script></body></html>
+
+

@@ -1,0 +1,19 @@
+﻿Cityline Bengaluru map data
+
+Source: OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+License: Open Database License (ODbL)
+https://opendatacommons.org/licenses/odbl/1-0/
+
+blr-data.js is a simplified, projected extract of roads, railways and water
+within 12.82–13.24 N and 77.44–77.80 E. It was retrieved through the
+OpenStreetMap Overpass API on 2026-12-29.
+
+Source endpoint: https://overpass.kumi.systems/api/interpreter
+The extract contains highway= motorways, trunks, primary and secondary roads,
+railway= rail, light_rail and subway, and natural=water ways.
+
+The northern extension uses the main OpenStreetMap Overpass endpoint: https://overpass-api.de/api/interpreter. The game routes, stops, costs, demand and traffic levels are illustrative planning data. Traffic overlays follow named OSM roads near selected areas. Levels are time-of-day scenario assumptions, not observed or live speeds. traffic-data.js contains the derived road geometry and scenario weights.
+The map renders locally without a tile service or internet connection.
+Keep blr-data.js and basemap.js alongside both HTML files.
+

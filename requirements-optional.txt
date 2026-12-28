@@ -1,0 +1,2 @@
+# Optional dependency for Brotli responses. gzip works with standard Python.
+Brotli>=1.1,<2

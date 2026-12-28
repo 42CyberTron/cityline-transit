@@ -1,0 +1,34 @@
+.heatLegend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#e4e8d6;border-top:1px solid #a0ad97;font:10px var(--mono);color:var(--ink)}
+.heatLegend i{width:110px;height:8px;background:linear-gradient(90deg,#397cc2,#36a9cd,#50af89,#e9c23d,#ef662d,#c92732);border-radius:2px}
+.heatLegend small{font:10px var(--mono);color:var(--muted)}
+.hidden{display:none!important}
+.reduced *, .reduced *::before, .reduced *::after{animation:none!important}
+html[data-theme=dark]{
+  color-scheme:dark;
+  --paper:#17232b;--ink:#e3e9e5;--green:#73bd9e;--orange:#f58b62;
+  --muted:#a9bab5;--rule:#465a60;--map:#25343b;
+}
+html[data-theme=dark] body{background:var(--paper);color:var(--ink)}
+html[data-theme=dark] .map,html[data-theme=dark] .maphead,html[data-theme=dark] .mapfoot,
+html[data-theme=dark] .mapbar,html[data-theme=dark] .heatLegend{background:#26363d;color:var(--ink);border-color:var(--rule)}
+html[data-theme=dark] .panel,html[data-theme=dark] .dialog{background:#203039;color:var(--ink)}
+html[data-theme=dark] .panel textarea,html[data-theme=dark] .panel select{background:#26363d;color:var(--ink);border-color:var(--rule)}
+html[data-theme=dark] .tool.active,html[data-theme=dark] .routeItem.active,html[data-theme=dark] .hotspot.active,
+html[data-theme=dark] .hotspot:hover,html[data-theme=dark] .trafficPanel #trafficDetail,
+html[data-theme=dark] .plain:hover,html[data-theme=dark] .tool:hover,html[data-theme=dark] nav button:hover{background:#30444b}
+html[data-theme=dark] #map > rect{fill:#26363d}
+html[data-theme=dark] #tiles,html[data-theme=dark] #previewTiles{filter:invert(.88) hue-rotate(180deg) saturate(.7)}
+html[data-theme=dark] .stationLabel{fill:#f0eee1;stroke:#26363d}
+html[data-theme=dark] #lines,html[data-theme=dark] #vehicles{filter:brightness(1.35)}
+html[data-theme=dark] .notice,html[data-theme=dark] .hint{color:var(--muted)}
+html[data-theme=dark] .primary,html[data-theme=dark] .btn,html[data-theme=dark] nav .primary{color:#13251e;background:#73bd9e}
+html[data-theme=dark] .mapart{background:#26363d}
+html[data-theme=dark] .mapart svg{background:#26363d}
+html[data-theme=dark] .citycode,html[data-theme=dark] .code,html[data-theme=dark] .kicker{color:var(--green)}
+html[data-theme=dark] .desc{color:var(--muted)}
+
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:140ms}
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:0s}
+}
